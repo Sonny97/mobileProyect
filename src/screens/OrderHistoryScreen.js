@@ -36,6 +36,49 @@ const OrderHistoryScreen = ({ navigation }) => {
     }
   }, []);
 
+  const rateOrder = async (orderId, rating) => {
+    try {
+      await db.collection('orders').doc(orderId).update({ rating });
+    } catch (error) {
+      console.log('Rating saved locally:', error.message);
+      // Actualizar estado local si Firestore falla
+      setOrders(prevOrders => 
+        prevOrders.map(order => 
+          order.id === orderId ? { ...order, rating } : order
+        )
+      );
+    }
+  };
+
+  const StarRating = ({ orderId, currentRating, canRate }) => {
+    const stars = [1, 2, 3, 4, 5];
+
+    return (
+      <View style={styles.ratingContainer}>
+        <Text style={styles.ratingLabel}>
+          {currentRating ? 'Tu calificación:' : 'Califica tu pedido:'}
+        </Text>
+        <View style={styles.starsContainer}>
+          {stars.map((star) => (
+            <TouchableOpacity
+              key={star}
+              onPress={() => canRate && !currentRating && rateOrder(orderId, star)}
+              disabled={!canRate || !!currentRating}
+              style={styles.starButton}
+            >
+              <Text style={[
+                styles.star,
+                star <= (currentRating || 0) && styles.starFilled
+              ]}>
+                {star <= (currentRating || 0) ? '★' : '☆'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+    );
+  };
+
   const getStatusColor = (status) => {
     switch (status) {
       case 'confirmed': return COLORS.primary;
@@ -104,6 +147,14 @@ const OrderHistoryScreen = ({ navigation }) => {
         </Text>
         <Text style={styles.viewDetail}>Ver detalle →</Text>
       </View>
+
+      {item.status === 'delivered' && (
+        <StarRating 
+          orderId={item.id} 
+          currentRating={item.rating} 
+          canRate={true}
+        />
+      )}
     </TouchableOpacity>
   );
 
@@ -225,6 +276,32 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontWeight: '500',
   },
+  ratingContainer: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  ratingLabel: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    marginBottom: 8,
+  },
+  starsContainer: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  starButton: {
+    padding: 4,
+  },
+  star: {
+    fontSize: 28,
+    color: COLORS.border,
+  },
+  starFilled: {
+    color: COLORS.star,
+  },
 });
 
 export default OrderHistoryScreen;
+ 
