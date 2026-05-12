@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
-import {View,Text,FlatList,TouchableOpacity,Image,ActivityIndicator,StyleSheet} from 'react-native';
+import {View,Text,FlatList,TouchableOpacity,Image,ActivityIndicator,StyleSheet,TextInput,ScrollView} from 'react-native';
 import { CartContext } from '../context/CartContext';
 import { db } from '../config/firebase';
 import { LOCAL_MENU, CATEGORIES } from '../utils/seedData';
@@ -9,11 +9,12 @@ const MenuScreen = ({ navigation }) => {
   const [dishes, setDishes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('Todas');
+  const [searchText, setSearchText] = useState('');
   const { cartCount } = useContext(CartContext);
 
   useEffect(() => {
     fetchMenu();
-  }); 
+  }, []);
 
   const fetchMenu = async () => {
     try {
@@ -35,9 +36,11 @@ const MenuScreen = ({ navigation }) => {
     }
   };
 
-  const filteredDishes = selectedCategory === 'Todas'
-    ? dishes
-    : dishes.filter(dish => dish.category === selectedCategory);
+  const filteredDishes = dishes.filter(dish => {
+    const matchesCategory = selectedCategory === 'Todas' || dish.category === selectedCategory;
+    const matchesSearch = dish.name.toLowerCase().includes(searchText.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
 
   const renderDishItem = ({ item }) => (
     <TouchableOpacity
@@ -93,17 +96,73 @@ const MenuScreen = ({ navigation }) => {
           {filteredDishes.length} platos disponibles
         </Text>
       </View>
+
+      {/* Barra de búsqueda */}
+      <View style={styles.searchContainer}>
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Buscar platos..."
+          placeholderTextColor={COLORS.disabled}
+          value={searchText}
+          onChangeText={setSearchText}
+        />
+        {searchText.length > 0 && (
+          <TouchableOpacity
+            style={styles.clearButton}
+            onPress={() => setSearchText('')}
+          >
+            <Text style={styles.clearButtonText}>✕</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Filtro de categorías */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.categoriesContainer}
+      >
+        {CATEGORIES.map((category) => (
+          <TouchableOpacity
+            key={category}
+            style={[
+              styles.categoryChip,
+              selectedCategory === category && styles.categoryChipActive,
+            ]}
+            onPress={() => setSelectedCategory(category)}
+          >
+            <Text
+              style={[
+                styles.categoryChipText,
+                selectedCategory === category && styles.categoryChipTextActive,
+              ]}
+            >
+              {category}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
       <FlatList
         data={filteredDishes}
         renderItem={renderDishItem}
-        keyExtractor={(item, index) => index.toString()} 
+        keyExtractor={(item) => item.id} 
         contentContainerStyle={styles.listContainer}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={globalStyles.emptyState}>
+            <Text style={{ fontSize: 60 }}>🔍</Text>
             <Text style={globalStyles.emptyText}>
-              No hay platos disponibles
+              {searchText ? 'No se encontraron platos' : 'No hay platos disponibles'}
             </Text>
+            {searchText && (
+              <TouchableOpacity
+                style={[globalStyles.button, { marginTop: 16 }]}
+                onPress={() => setSearchText('')}
+              >
+                <Text style={globalStyles.buttonText}>Limpiar búsqueda</Text>
+              </TouchableOpacity>
+            )}
           </View>
         }
       />
@@ -116,6 +175,57 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 8,
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginBottom: 12,
+    backgroundColor: COLORS.surface,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 12,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: COLORS.textPrimary,
+  },
+  clearButton: {
+    padding: 8,
+  },
+  clearButtonText: {
+    fontSize: 18,
+    color: COLORS.textSecondary,
+    fontWeight: '600',
+  },
+  categoriesContainer: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 8,
+  },
+  categoryChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginRight: 8,
+  },
+  categoryChipActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  categoryChipText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  categoryChipTextActive: {
+    color: '#FFFFFF',
   },
   listContainer: {
     paddingHorizontal: 16,
@@ -178,3 +288,4 @@ const styles = StyleSheet.create({
 });
 
 export default MenuScreen;
+ 
