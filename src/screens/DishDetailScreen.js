@@ -1,15 +1,58 @@
 import React, { useContext, useState, useEffect } from 'react';
 import {View,Text,Image,TouchableOpacity,Alert,StyleSheet,ScrollView} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CartContext } from '../context/CartContext';
 import { COLORS, globalStyles } from '../styles/globalStyles';
 
-
+const FAVORITES_KEY = '@foodie_favorites';
 
 const DishDetailScreen = ({ route, navigation }) => {
   const { addToCart } = useContext(CartContext);
   const { dishId, dishName, dishPrice, dishImage, dishDescription, dishRating, dishCategory } = route.params;
+  const [isFavorite, setIsFavorite] = useState(false);
 
+  useEffect(() => {
+    checkIfFavorite();
+  }, []);
+
+  const checkIfFavorite = async () => {
+    try {
+      const stored = await AsyncStorage.getItem(FAVORITES_KEY);
+      if (stored) {
+        const favorites = JSON.parse(stored);
+        setIsFavorite(favorites.some(fav => fav.id === dishId));
+      }
+    } catch (error) {
+      console.error('Error checking favorites:', error);
+    }
+  };
+
+  const toggleFavorite = async () => {
+    try {
+      const stored = await AsyncStorage.getItem(FAVORITES_KEY);
+      let favorites = stored ? JSON.parse(stored) : [];
+
+      if (isFavorite) {
+        favorites = favorites.filter(fav => fav.id !== dishId);
+      } else {
+        favorites.push({
+          id: dishId,
+          name: dishName,
+          price: dishPrice,
+          image: dishImage,
+          description: dishDescription,
+          rating: dishRating,
+          category: dishCategory,
+        });
+      }
+
+      await AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+      setIsFavorite(!isFavorite);
+    } catch (error) {
+      console.error('Error toggling favorite:', error);
+    }
+  }; 
 
   const handleAddToCart = () => {
     addToCart({
@@ -36,6 +79,9 @@ const DishDetailScreen = ({ route, navigation }) => {
           style={styles.heroImage}
           resizeMode="cover"
         />
+        <TouchableOpacity style={styles.favoriteButton} onPress={toggleFavorite}>
+          <Text style={styles.favoriteIcon}>{isFavorite ? '♥' : '♡'}</Text>
+        </TouchableOpacity>
         <View style={styles.contentContainer}>
           <View style={styles.headerRow}>
             <Text style={styles.dishName}>{dishName || 'Plato no encontrado'}</Text>
@@ -80,6 +126,26 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 250,
     backgroundColor: COLORS.border,
+  },
+  favoriteButton: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  favoriteIcon: {
+    fontSize: 24,
+    color: COLORS.error,
   },
   contentContainer: {
     padding: 20,

@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import {View,Text,TextInput,TouchableOpacity,Alert,StyleSheet, ScrollView} from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import {View,Text,TextInput,TouchableOpacity,Alert,StyleSheet,ScrollView,Image} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { COLORS, globalStyles } from '../styles/globalStyles';
 
 const STORAGE_KEY = '@foodie_user_profile';
+const FAVORITES_KEY = '@foodie_favorites';
 
 const ProfileScreen = () => {
   const [userName, setUserName] = useState('');
@@ -12,10 +14,40 @@ const ProfileScreen = () => {
   const [userPhone, setUserPhone] = useState('');
   const [userAddress, setUserAddress] = useState('');
   const [isEditing, setIsEditing] = useState(false);
+  const [favorites, setFavorites] = useState([]);
 
   useEffect(() => {
     loadProfile();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadFavorites();
+    }, [])
+  );
+
+  const loadFavorites = async () => {
+    try {
+      const stored = await AsyncStorage.getItem(FAVORITES_KEY);
+      if (stored) {
+        setFavorites(JSON.parse(stored));
+      } else {
+        setFavorites([]);
+      }
+    } catch (error) {
+      console.error('Error loading favorites:', error);
+    }
+  };
+
+  const removeFavorite = async (dishId) => {
+    try {
+      const updatedFavorites = favorites.filter(fav => fav.id !== dishId);
+      await AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(updatedFavorites));
+      setFavorites(updatedFavorites);
+    } catch (error) {
+      console.error('Error removing favorite:', error);
+    }
+  };
 
   const loadProfile = async () => {
     try {
@@ -183,6 +215,47 @@ const ProfileScreen = () => {
           >
             <Text style={styles.dangerButtonText}>🗑️ Borrar datos del perfil</Text>
           </TouchableOpacity>
+
+          <View style={globalStyles.divider} />
+
+          {/* Sección de Favoritos */}
+          <View style={styles.favoritesSection}>
+            <Text style={styles.favoritesTitle}>❤️ Mis Favoritos</Text>
+            {favorites.length === 0 ? (
+              <Text style={styles.noFavoritesText}>No tienes platos favoritos aún</Text>
+            ) : (
+              favorites.map((dish) => (
+                <View key={dish.id} style={styles.favoriteItem}>
+                  <Image
+                    source={{ uri: dish.image }}
+                    style={styles.favoriteImage}
+                    resizeMode="cover"
+                  />
+                  <View style={styles.favoriteInfo}>
+                    <Text style={styles.favoriteName}>{dish.name}</Text>
+                    <Text style={styles.favoritePrice}>
+                      ${dish.price.toLocaleString('es-CO')}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.removeButton}
+                    onPress={() => {
+                      Alert.alert(
+                        'Quitar de favoritos',
+                        `¿Deseas quitar ${dish.name} de tus favoritos?`,
+                        [
+                          { text: 'Cancelar', style: 'cancel' },
+                          { text: 'Quitar', style: 'destructive', onPress: () => removeFavorite(dish.id) },
+                        ]
+                      );
+                    }}
+                  >
+                    <Text style={styles.removeButtonText}>✕</Text>
+                  </TouchableOpacity>
+                </View>
+              ))
+            )}
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -297,6 +370,65 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
   },
+  favoritesSection: {
+    marginTop: 8,
+  },
+  favoritesTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+    marginBottom: 12,
+  },
+  noFavoritesText: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    paddingVertical: 20,
+  },
+  favoriteItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  favoriteImage: {
+    width: 60,
+    height: 60,
+    borderRadius: 8,
+    backgroundColor: COLORS.border,
+  },
+  favoriteInfo: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  favoriteName: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+    marginBottom: 4,
+  },
+  favoritePrice: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  removeButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FEE2E2',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  removeButtonText: {
+    fontSize: 14,
+    color: COLORS.error,
+    fontWeight: '700',
+  },
   debugBox: {
     marginTop: 20,
     padding: 14,
@@ -321,3 +453,4 @@ const styles = StyleSheet.create({
 });
 
 export default ProfileScreen;
+ 
