@@ -1,12 +1,12 @@
 import React, { useContext } from 'react';
-import {View,Text,FlatList,TouchableOpacity,Alert,StyleSheet} from 'react-native';
+import {View,Text,FlatList,TouchableOpacity,Alert,StyleSheet,TextInput} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CartContext } from '../context/CartContext';
 import { db } from '../config/firebase';
 import { COLORS, globalStyles } from '../styles/globalStyles';
 
 const CartScreen = ({ navigation }) => {
-  const { cartItems, removeFromCart, clearCart, getCartTotal } = useContext(CartContext);
+  const { cartItems, removeFromCart, updateItemNotes, clearCart, getCartTotal } = useContext(CartContext);
 
   const handleConfirmOrder = async () => {
     if (cartItems.length === 0) {
@@ -48,23 +48,34 @@ const CartScreen = ({ navigation }) => {
 
   const renderCartItem = ({ item }) => (
     <View style={styles.cartItemCard}>
-      <View style={styles.itemInfo}>
-        <Text style={styles.itemName}>{item.name}</Text>
-        <Text style={styles.itemPrice}>
-          ${item.price.toLocaleString('es-CO')} x {item.quantity}
-        </Text>
+      <View style={styles.itemRow}>
+        <View style={styles.itemInfo}>
+          <Text style={styles.itemName}>{item.name}</Text>
+          <Text style={styles.itemPrice}>
+            ${item.price.toLocaleString('es-CO')} x {item.quantity}
+          </Text>
+        </View>
+        <View style={styles.itemActions}>
+          <Text style={styles.itemSubtotal}>
+            ${(item.price * item.quantity).toLocaleString('es-CO')}
+          </Text>
+          <TouchableOpacity
+            style={styles.removeButton}
+            onPress={() => handleRemoveItem(item)}
+          >
+            <Text style={styles.removeButtonText}>✕</Text>
+          </TouchableOpacity>
+        </View>
       </View>
-      <View style={styles.itemActions}>
-        <Text style={styles.itemSubtotal}>
-          ${(item.price * item.quantity).toLocaleString('es-CO')}
-        </Text>
-        <TouchableOpacity
-          style={styles.removeButton}
-          onPress={() => handleRemoveItem(item)}
-        >
-          <Text style={styles.removeButtonText}>✕</Text>
-        </TouchableOpacity>
-      </View>
+      <TextInput
+        style={styles.notesInput}
+        placeholder="Notas especiales: sin cebolla, extra picante..."
+        placeholderTextColor={COLORS.disabled}
+        value={item.notes || ''}
+        onChangeText={(text) => updateItemNotes(item.id, text)}
+        multiline
+        numberOfLines={2}
+      />
     </View>
   );
 
@@ -155,14 +166,16 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginBottom: 10,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
     shadowRadius: 3,
     elevation: 2,
+  },
+  itemRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   itemInfo: {
     flex: 1,
@@ -177,6 +190,19 @@ const styles = StyleSheet.create({
   itemPrice: {
     fontSize: 13,
     color: COLORS.textSecondary,
+  },
+  notesInput: {
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 13,
+    color: COLORS.textPrimary,
+    backgroundColor: '#F9FAFB',
+    minHeight: 40,
+    textAlignVertical: 'top',
   },
   itemActions: {
     alignItems: 'flex-end',
@@ -251,3 +277,4 @@ const styles = StyleSheet.create({
 });
 
 export default CartScreen;
+ 

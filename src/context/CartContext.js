@@ -15,13 +15,13 @@ export const CartProvider = ({ children }) => {
   useEffect(() => {
     const total = cartItems.reduce((sum, item) => sum + item.quantity, 0);
     setCartCount(total);
-  }, []); 
+  }, [cartItems]);
 
   const loadCart = async () => {
     try {
       const stored = await AsyncStorage.getItem('@foodie_cart');
       if (stored) {
-        setCartItems(stored); 
+        setCartItems(JSON.parse(stored)); 
       }
     } catch (error) {
       console.error('Error loading cart:', error);
@@ -30,27 +30,44 @@ export const CartProvider = ({ children }) => {
 
   const saveCart = async (items) => {
     try {
-      await AsyncStorage.setItem('@foodie_cart', items); 
+      await AsyncStorage.setItem('@foodie_cart', JSON.stringify(items)); 
     } catch (error) {
       console.error('Error saving cart:', error);
     }
   };
-  
+
   const addToCart = (dish) => {
     const updatedCart = [...cartItems];
-    updatedCart.push({  
-      id: dish.id,
-      name: dish.name,
-      price: dish.price,
-      image: dish.image,
-      quantity: 1,
-    });
+    const existingIndex = updatedCart.findIndex(item => item.id === dish.id);
+
+    if (existingIndex > -1) {
+      updatedCart[existingIndex].quantity += 1;
+    } else {
+      updatedCart.push({  
+        id: dish.id,
+        name: dish.name,
+        price: dish.price,
+        image: dish.image,
+        quantity: 1,
+        notes: '',
+      });
+    }
     setCartItems(updatedCart);
     saveCart(updatedCart);
   };
-  
+
+  const updateItemNotes = (dishId, notes) => {
+    const updatedCart = [...cartItems];
+    const index = updatedCart.findIndex(item => item.id === dishId);
+    if (index > -1) {
+      updatedCart[index].notes = notes;
+      setCartItems(updatedCart);
+      saveCart(updatedCart);
+    }
+  };
+
   const removeFromCart = (dishId) => {
-    const updatedCart = cartItems;  
+    const updatedCart = [...cartItems];  
     const index = updatedCart.findIndex(item => item.id === dishId);
     if (index > -1) {
       updatedCart.splice(index, 1);  
@@ -75,6 +92,7 @@ export const CartProvider = ({ children }) => {
         cartCount,
         addToCart,
         removeFromCart,
+        updateItemNotes,
         clearCart,
         getCartTotal,
       }}
@@ -83,3 +101,4 @@ export const CartProvider = ({ children }) => {
     </CartContext.Provider>
   );
 };
+ 
