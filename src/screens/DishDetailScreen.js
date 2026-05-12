@@ -1,23 +1,26 @@
-import React, { useContext } from 'react';
-import {View,Text,Image,TouchableOpacity,Alert,StyleSheet} from 'react-native';
+import React, { useContext, useState, useEffect } from 'react';
+import {View,Text,Image,TouchableOpacity,Alert,StyleSheet,ScrollView} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CartContext } from '../context/CartContext';
 import { COLORS, globalStyles } from '../styles/globalStyles';
 
+
+
 const DishDetailScreen = ({ route, navigation }) => {
   const { addToCart } = useContext(CartContext);
-  const { dish } = route.params; 
+  const { dishId, dishName, dishPrice, dishImage, dishDescription, dishRating, dishCategory } = route.params;
+
 
   const handleAddToCart = () => {
     addToCart({
-      id: dish.dishId,         
-      name: dish.dishName,
-      price: dish.dishPrice,
-      image: dish.dishImage,
+      id: dishId,         
+      name: dishName,
+      price: dishPrice,
+      image: dishImage,
     });
     Alert.alert(
       '¡Agregado!',
-      `${dish.dishName} se agregó al carrito`,
+      `${dishName} se agregó al carrito`,
       [
         { text: 'Seguir viendo', style: 'cancel' },
         { text: 'Ver carrito', onPress: () => navigation.navigate('CartTab') },
@@ -29,30 +32,30 @@ const DishDetailScreen = ({ route, navigation }) => {
     <SafeAreaView style={globalStyles.safeArea} edges={['bottom']}>
       <ScrollView style={globalStyles.container}>
         <Image
-          source={{ uri: dish?.dishImage || 'https://via.placeholder.com/400x250' }}
+          source={{ uri: dishImage || 'https://via.placeholder.com/400x250' }}
           style={styles.heroImage}
           resizeMode="cover"
         />
         <View style={styles.contentContainer}>
           <View style={styles.headerRow}>
-            <Text style={styles.dishName}>{dish?.dishName || 'Plato no encontrado'}</Text>
+            <Text style={styles.dishName}>{dishName || 'Plato no encontrado'}</Text>
             <View style={styles.ratingBadge}>
               <Text style={styles.ratingStar}>★</Text>
-              <Text style={styles.ratingText}>{dish?.dishRating || '0.0'}</Text>
+              <Text style={styles.ratingText}>{dishRating || '0.0'}</Text>
             </View>
           </View>
 
-          <Text style={styles.category}>{dish?.dishCategory || 'Sin categoría'}</Text>
+          <Text style={styles.category}>{dishCategory || 'Sin categoría'}</Text>
 
           <Text style={styles.price}>
-            ${(dish?.dishPrice || 0).toLocaleString('es-CO')}
+            ${(dishPrice || 0).toLocaleString('es-CO')}
           </Text>
 
           <View style={globalStyles.divider} />
 
           <Text style={styles.sectionTitle}>Descripción</Text>
           <Text style={styles.description}>
-            {dish?.dishDescription || 'Sin descripción disponible.'}
+            {dishDescription || 'Sin descripción disponible.'}
           </Text>
         </View>
       </ScrollView>
@@ -60,11 +63,11 @@ const DishDetailScreen = ({ route, navigation }) => {
       <View style={styles.bottomBar}>
         <TouchableOpacity
           style={styles.addToCartButton}
-          onClick={handleAddToCart}
+          onPress={handleAddToCart}
         >
           <Text style={styles.addToCartText}>🛒 Agregar al Carrito</Text>
           <Text style={styles.addToCartPrice}>
-            ${(dish?.dishPrice || 0).toLocaleString('es-CO')}
+            ${(dishPrice || 0).toLocaleString('es-CO')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -162,3 +165,4 @@ const styles = StyleSheet.create({
 });
 
 export default DishDetailScreen;
+ 
